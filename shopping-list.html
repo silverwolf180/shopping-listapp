@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>쇼핑 리스트</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.10);
+      width: 100%;
+      max-width: 480px;
+      padding: 32px 28px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: .85rem;
+      color: #718096;
+      margin-bottom: 24px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .input-row input:focus { border-color: #667eea; }
+
+    .input-row button {
+      padding: 10px 18px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      white-space: nowrap;
+    }
+
+    .input-row button:hover { background: #5a67d8; }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .stats-text { font-size: .82rem; color: #718096; }
+
+    .clear-btn {
+      font-size: .78rem;
+      color: #e53e3e;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: background .15s;
+    }
+
+    .clear-btn:hover { background: #fff5f5; }
+
+    ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f7fafc;
+      transition: background .15s, opacity .15s;
+    }
+
+    li.checked { opacity: .55; background: #edf2f7; }
+
+    li input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #667eea;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .item-name {
+      flex: 1;
+      font-size: .97rem;
+      color: #2d3748;
+      word-break: break-word;
+      transition: text-decoration .1s;
+    }
+
+    li.checked .item-name {
+      text-decoration: line-through;
+      color: #a0aec0;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: #cbd5e0;
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 6px;
+      transition: color .15s, background .15s;
+      flex-shrink: 0;
+    }
+
+    .del-btn:hover { color: #e53e3e; background: #fff5f5; }
+
+    .empty {
+      text-align: center;
+      color: #a0aec0;
+      padding: 32px 0;
+      font-size: .95rem;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>🛒 쇼핑 리스트</h1>
+  <p class="subtitle" id="subtitle">오늘 살 것들을 추가해보세요</p>
+
+  <div class="input-row">
+    <input id="itemInput" type="text" placeholder="아이템 입력..." maxlength="80" />
+    <button id="addBtn">추가</button>
+  </div>
+
+  <div class="stats">
+    <span class="stats-text" id="statsText"></span>
+    <button class="clear-btn" id="clearBtn" style="display:none">완료 항목 삭제</button>
+  </div>
+
+  <ul id="list"></ul>
+  <p class="empty" id="empty">아직 아이템이 없어요 ✏️</p>
+</div>
+
+<script>
+  const STORAGE_KEY = 'shopping_list_v1';
+
+  function loadItems() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  let items = loadItems();
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // localStorage 용량 초과 또는 접근 불가 시 무시
+    }
+  }
+
+  function render() {
+    const ul = document.getElementById('list');
+    const empty = document.getElementById('empty');
+    const statsText = document.getElementById('statsText');
+    const clearBtn = document.getElementById('clearBtn');
+
+    ul.innerHTML = '';
+
+    const total = items.length;
+    const done = items.filter(i => i.checked).length;
+
+    empty.style.display = total === 0 ? 'block' : 'none';
+    clearBtn.style.display = done > 0 ? 'inline' : 'none';
+
+    if (total > 0) {
+      statsText.textContent = `총 ${total}개 · 완료 ${done}개`;
+    } else {
+      statsText.textContent = '';
+    }
+
+    items.forEach((item, idx) => {
+      const li = document.createElement('li');
+      if (item.checked) li.classList.add('checked');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = item.checked;
+      cb.addEventListener('change', () => toggleItem(idx));
+
+      const span = document.createElement('span');
+      span.className = 'item-name';
+      span.textContent = item.name;
+
+      const del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '✕';
+      del.title = '삭제';
+      del.addEventListener('click', () => deleteItem(idx));
+
+      li.append(cb, span, del);
+      ul.appendChild(li);
+    });
+  }
+
+  function addItem() {
+    const input = document.getElementById('itemInput');
+    const name = input.value.trim();
+    if (!name) return;
+    items.unshift({ name, checked: false });
+    input.value = '';
+    save();
+    render();
+    input.focus();
+  }
+
+  function toggleItem(idx) {
+    items[idx].checked = !items[idx].checked;
+    save();
+    render();
+  }
+
+  function deleteItem(idx) {
+    items.splice(idx, 1);
+    save();
+    render();
+  }
+
+  function clearChecked() {
+    items = items.filter(i => !i.checked);
+    save();
+    render();
+  }
+
+  document.getElementById('addBtn').addEventListener('click', addItem);
+  document.getElementById('clearBtn').addEventListener('click', clearChecked);
+  document.getElementById('itemInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addItem();
+  });
+
+  render();
+</script>
+</body>
+</html>
